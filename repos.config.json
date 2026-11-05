@@ -11,6 +11,11 @@
       "url": "https://github.com/cellgeni/nf-modules.git"
     },
     {
+      "name": "embl-mif",
+      "label": "EMBL Mesoscopic Imaging Facility",
+      "url": "https://github.com/embl-mif/nf-modules.git"
+    },
+    {
       "name": "janelia",
       "label": "Janelia",
       "url": "https://github.com/JaneliaSciComp/nextflow-modules.git"
