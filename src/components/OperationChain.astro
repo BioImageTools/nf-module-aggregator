@@ -1,0 +1,35 @@
+---
+// Ordered chain of operations (bioimage-task-vocabulary) for a module.
+// Each operation links to the catalog filtered by that operation.
+interface Operation {
+  id: string;
+  label: string;
+  unknown?: boolean;
+}
+
+interface Props {
+  operations?: Operation[];
+  size?: 'sm' | 'md';
+}
+
+const { operations = [], size = 'sm' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const chip = size === 'md' ? 'px-2.5 py-1 text-sm' : 'px-2 py-0.5 text-xs';
+---
+
+{operations.length > 0 && (
+  <div class="operation-chain flex flex-wrap items-center gap-1" aria-label="Operations">
+    {operations.map((op, i) => (
+      <>
+        {i > 0 && <span class="text-gray-400 text-xs" aria-hidden="true">&rarr;</span>}
+        <a
+          href={`${base}?op=${encodeURIComponent(op.id)}`}
+          class={`inline-flex items-center rounded font-medium transition-colors ${chip} ${op.unknown ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-teal-50 text-teal-700 hover:bg-teal-100'}`}
+          title={op.unknown ? `${op.id} is not in the bioimage task vocabulary` : `Show all modules that ${op.label}`}
+        >
+          {op.label}
+        </a>
+      </>
+    ))}
+  </div>
+)}

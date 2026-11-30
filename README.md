@@ -10,7 +10,7 @@ A static site catalog that aggregates Nextflow modules and subworkflows from mul
 
 - Aggregates modules from multiple nf-core-style repositories
 - Full-text search across all module metadata
-- Filter by keyword, organization, or type (module/subworkflow)
+- Filter by keyword, organization, type (module/subworkflow), or operation ([bioimage task vocabulary](https://github.com/BioImageTools/bioimage-task-vocabulary))
 - Card and list view modes
 - Detailed module pages with inputs, outputs, tools, and component links
 - Daily automated updates via GitHub Actions
@@ -205,6 +205,19 @@ Key settings:
 - `base` - Base path for the site (e.g., `/nf-module-aggregator/`)
 - `output` - Set to `static` for static site generation
 
+### Operations
+
+Modules can declare what they do with an optional, ordered `operations` list in `meta.yml`. Values are operation ids from the [bioimage task vocabulary](https://github.com/BioImageTools/bioimage-task-vocabulary/blob/main/vocabulary/operations.md):
+
+```yaml
+operations:
+  - "op:crop"
+  - "op:detect"
+  - "op:vectorize"
+```
+
+`npm run fetch-modules` clones the vocabulary configured under `vocabulary` in `repos.config.json`. It adds labels, categories and EDAM-Bioimaging matches to each operation and warns about ids that are not in the vocabulary. The catalog then has an operation filter (`?op=op:detect`) and shows the operation chain on each module. Modules with no operations declared are listed under *Curation* in the filter.
+
 ### Repository Configuration (`repos.config.json`)
 
 Configure which repositories to fetch modules from:
@@ -215,11 +228,14 @@ Configure which repositories to fetch modules from:
     {
       "name": "identifier",      // Used in slugs and data
       "label": "Display Name",   // Shown in UI
-      "url": "https://github.com/org/repo.git"
+      "url": "https://github.com/org/repo.git",
+      "branch": "main"           // Optional, defaults to the repository's default branch
     }
   ]
 }
 ```
+
+Set `REPOS_CONFIG=path/to/config.json` to fetch with another config file, for example to preview a source repository's feature branch.
 
 ## License
 

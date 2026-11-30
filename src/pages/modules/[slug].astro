@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
+import OperationChain from '../../components/OperationChain.astro';
 import '../../styles/global.css';
 
 import data from '../../data/modules.json';
@@ -71,6 +72,12 @@ interface IOSpec {
   pattern?: string;
 }
 
+interface OperationRef {
+  id: string;
+  label: string;
+  unknown?: boolean;
+}
+
 interface Props {
   module: {
     name: string;
@@ -81,6 +88,7 @@ interface Props {
     sourceLabel: string;
     repository: string;
     keywords?: string[];
+    operations?: OperationRef[];
     tools?: Tool[];
     components?: string[];
     authors?: string[];
@@ -95,6 +103,13 @@ const { module } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const org = getOrgFromRepo(module.repository);
 const displayName = org ? `${org}/${module.name}` : module.name;
+
+// Vocabulary entries (categories, EDAM matches, examples) for this module's operations
+const vocabOps = (data.operations || []) as any[];
+const moduleOps = (module.operations || []).map((op) => ({
+  ...op,
+  vocab: vocabOps.find((v) => v.id === op.id),
+}));
 ---
 
 <BaseLayout title={`${displayName} - Nextflow Module Catalog`} description={module.description}>
@@ -144,6 +159,58 @@ const displayName = org ? `${org}/${module.name}` : module.name;
         </div>
       )}
     </header>
+
+    <!-- Operations (bioimage-task-vocabulary) -->
+    {moduleOps.length > 0 && (
+      <section class="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+        <h2 class="text-lg font-semibold text-gray-900 mb-2">Operations</h2>
+        <p class="text-sm text-gray-600 mb-4">
+          What this {module.type} does, in order, using the
+          <a href="https://github.com/BioImageTools/bioimage-task-vocabulary" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800">bioimage task vocabulary</a>.
+        </p>
+        <OperationChain operations={module.operations} size="md" />
+        <dl class="mt-6 divide-y divide-gray-100">
+          {moduleOps.map((op) => (
+            <div class="py-3 grid gap-1 sm:grid-cols-4 sm:gap-4">
+              <dt class="text-sm font-medium text-gray-900">
+                {op.vocab?.url ? (
+                  <a href={op.vocab.url} target="_blank" rel="noopener noreferrer" class="text-teal-700 hover:text-teal-900" title="Definition and I/O signature">{op.label}</a>
+                ) : (
+                  <span class="text-amber-700">{op.label}</span>
+                )}
+                <span class="block font-mono text-xs text-gray-400">{op.id}</span>
+              </dt>
+              <dd class="sm:col-span-3 text-sm text-gray-600 space-y-1">
+                {op.unknown || !op.vocab ? (
+                  <p class="text-amber-700">Not defined in the bioimage task vocabulary.</p>
+                ) : (
+                  <>
+                    {op.vocab.categories?.length > 0 && (
+                      <p><span class="text-gray-500">Appears in categories:</span> {op.vocab.categories.map((c: any) => c.label).join(', ')}</p>
+                    )}
+                    {op.vocab.edam?.length > 0 && (
+                      <p>
+                        <span class="text-gray-500">Closest EDAM-Bioimaging:</span>{' '}
+                        {op.vocab.edam.map((t: any, i: number) => (
+                          <>
+                            <a href={t.url} target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800">{t.label}</a>{i < op.vocab.edam.length - 1 && ', '}
+                          </>
+                        ))}
+                      </p>
+                    )}
+                  </>
+                )}
+                <p>
+                  <a href={`${base}?op=${encodeURIComponent(op.id)}`} class="text-blue-600 hover:text-blue-800">
+                    All modules that {op.label} &rarr;
+                  </a>
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
 
     <!-- Module Info -->
     <section class="bg-white rounded-lg border border-gray-200 p-6 mb-8">

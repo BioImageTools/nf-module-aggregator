@@ -1,4 +1,6 @@
 ---
+import OperationChain from './OperationChain.astro';
+
 interface Props {
   name: string;
   org: string;
@@ -8,10 +10,11 @@ interface Props {
   tags?: string[];
   slug: string;
   type?: string;
+  operations?: { id: string; label: string; unknown?: boolean }[];
   searchText?: string;
 }
 
-const { name, org, description, repository, version, tags = [], slug, type, searchText = '' } = Astro.props;
+const { name, org, description, repository, version, tags = [], slug, type, operations = [], searchText = '' } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const displayName = org ? `${org}/${name}` : name;
 ---
@@ -20,6 +23,7 @@ const displayName = org ? `${org}/${name}` : name;
   class="module-card bg-white rounded-lg border border-gray-200 p-6 hover:border-blue-300"
     data-org={org}
   data-type={type}
+  data-operations={operations.map((op) => op.id).join(' ')}
   data-searchtext={searchText}
 >
   <div class="flex items-start justify-between gap-4">
@@ -40,6 +44,12 @@ const displayName = org ? `${org}/${name}` : name;
       <p class="mt-2 text-gray-600 text-sm line-clamp-2">
         {description}
       </p>
+
+      {operations.length > 0 && (
+        <div class="mt-3">
+          <OperationChain operations={operations} />
+        </div>
+      )}
 
       {tags.length > 0 && (
         <div class="mt-3 flex flex-wrap gap-2">

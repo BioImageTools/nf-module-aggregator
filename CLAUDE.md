@@ -57,6 +57,7 @@ interface Module {
   sourceLabel: string;    // e.g., "Janelia"
   repository: string;     // GitHub URL to module directory
   keywords: string[];
+  operations?: { id, label, unknown? }[]; // ordered, from meta.yml `operations`
   tools?: { name, description?, homepage?, licence? }[];
   components?: string[];  // For subworkflows - references other modules
   authors: string[];
@@ -66,12 +67,31 @@ interface Module {
 }
 ```
 
+`modules.json` also has a top-level `operations` array: every operation of the
+bioimage-task-vocabulary (id, label, url, categories, examples, edam, moduleCount),
+plus any unknown ids found in meta.yml files (`unknown: true`), and a
+`vocabulary` object with the source URL and commit.
+
+## Operations (bioimage-task-vocabulary)
+
+- Modules declare an optional, ordered `operations` list in `meta.yml`, e.g.
+  `operations: ["op:crop", "op:detect", "op:vectorize"]`.
+- `repos.config.json` → `vocabulary.url` points at
+  BioImageTools/bioimage-task-vocabulary; `fetch-modules.js` clones it and reads
+  `vocabulary/operations.yaml`, `categories.yaml` and `terms.yaml`.
+- Bare ids (`detect`), labels (`grow / shrink`) and `{id: ...}` objects are
+  normalised to `op:<id>`. Unknown ids are kept, flagged `unknown: true` and
+  logged as warnings. If the vocabulary cannot be loaded, ids are kept unvalidated.
+- `OperationChain.astro` renders the chain; each chip links to `?op=<id>`.
+
 ## Filtering System
 
 The index page uses client-side filtering via data attributes (no external library):
 
 - `data-org` - GitHub organization
 - `data-type` - "module" or "subworkflow"
+- `data-operations` - Space-separated operation ids (`op:detect op:vectorize`);
+  the operation filter also has `__none__` for modules without operations
 - `data-searchtext` - Lowercase concatenation of all searchable fields
 
 JavaScript in `index.astro` shows/hides elements based on filter inputs.
@@ -81,6 +101,7 @@ JavaScript in `index.astro` shows/hides elements based on filter inputs.
 - **Module type badge:** Blue (`bg-blue-100 text-blue-700`)
 - **Subworkflow type badge:** Purple (`bg-purple-100 text-purple-700`)
 - **Keywords/tags:** Gray (`bg-gray-100 text-gray-600`)
+- **Operations:** Teal (`bg-teal-50 text-teal-700`); unknown ids amber (`bg-amber-50 text-amber-700`)
 - **Component links:** Styled by target type (blue for modules, purple for subworkflows)
 
 ## Component Linking
@@ -102,6 +123,10 @@ In `[slug].astro`, the `findModule()` function matches component names to module
 ```
 
 2. Run `npm run fetch-modules`
+
+Add `"branch": "<name>"` to an entry to read a branch other than the default.
+`REPOS_CONFIG=path/to/config.json npm run fetch-modules` uses another config file,
+e.g. to preview a branch without editing `repos.config.json`.
 
 Repository must have `modules/` or `subworkflows/` directories with `meta.yml` files.
 
