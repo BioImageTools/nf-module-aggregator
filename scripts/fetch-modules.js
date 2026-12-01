@@ -46,12 +46,16 @@ function cloneOrUpdateRepo(repo) {
   if (existsSync(repoPath)) {
     console.log(`  Updating ${repo.name}${repo.branch ? ` (branch ${repo.branch})` : ''}...`);
     try {
-      // set-url first so a changed URL in the config takes effect
+      // Re-clone changed sources so the fetch refspec and remote HEAD are refreshed.
+      const currentUrl = execSync('git config --get remote.origin.url', {
+        cwd: repoPath,
+        stdio: 'pipe',
+      }).toString().trim();
+      if (currentUrl !== repo.url) throw new Error('Repository URL changed');
       const fetch = repo.branch
         ? `git fetch --depth 1 origin "${repo.branch}" && git reset --hard FETCH_HEAD`
         : 'git fetch --depth 1 origin && git reset --hard origin/HEAD';
-      const update = `git remote set-url origin "${repo.url}" && ${fetch}`;
-      execSync(update, { cwd: repoPath, stdio: 'pipe' });
+      execSync(fetch, { cwd: repoPath, stdio: 'pipe' });
     } catch (error) {
       console.warn(`  Warning: Failed to update ${repo.name}, re-cloning...`);
       execSync(`rm -rf "${repoPath}"`);
