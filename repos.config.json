@@ -1,4 +1,8 @@
 {
+  "vocabulary": {
+    "url": "https://github.com/BioImageTools/bioimage-task-vocabulary.git",
+    "path": "vocabulary"
+  },
   "repositories": [
     {
       "name": "bioimagetools",
