@@ -180,15 +180,13 @@ function parseOperations(rawOps, vocab, context) {
     const key = raw.trim().toLowerCase();
     const match = byKey.get(key) || byKey.get(key.replace(/^op:/, ''));
     if (match) {
-      if (!result.some((r) => r.id === match.id)) result.push({ id: match.id, label: match.label });
+      result.push({ id: match.id, label: match.label });
     } else {
       // ids must not contain spaces: they are matched as space-separated tokens in the UI
       const local = raw.trim().replace(/^op:/, '');
       const id = `op:${local.replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '')}`;
       if (vocab) console.warn(`  Warning: ${context}: unknown operation '${raw}' (not in the vocabulary)`);
-      if (!result.some((r) => r.id === id)) {
-        result.push({ id, label: local, ...(vocab ? { unknown: true } : {}) });
-      }
+      result.push({ id, label: local, ...(vocab ? { unknown: true } : {}) });
     }
   }
   return result;
@@ -412,7 +410,7 @@ async function main() {
   // unknown ids found in meta.yml files, each with the number of modules using it
   const opCounts = {};
   for (const m of allModules) {
-    for (const op of m.operations || []) opCounts[op.id] = (opCounts[op.id] || 0) + 1;
+    for (const id of new Set((m.operations || []).map((op) => op.id))) opCounts[id] = (opCounts[id] || 0) + 1;
   }
   const operations = (vocab?.operations || []).map((op) => ({ ...op, moduleCount: opCounts[op.id] || 0 }));
   const unknownOps = new Map();
