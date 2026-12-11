@@ -239,4 +239,4 @@ Set `REPOS_CONFIG=path/to/config.json` to fetch with another config file, for ex
 
 ## License
 
-MIT
+[BSD 3-Clause](LICENSE)
